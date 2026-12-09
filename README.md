@@ -60,9 +60,11 @@ const shield = new LLMShield({
 const r = await shield.chat({
   messages: [{ role: "user", content: "你好" }],
 });
-console.log(r.text);        // 答案
-console.log(r.provider);    // 实际命中的供应商(含 "cache")
-console.log(r.degraded);    // 是否走了降级链
+console.log(r.text);             // 答案
+console.log(r.provider);         // 实际命中的供应商(含 "cache")
+console.log(r.degraded);         // 是否走了降级链
+console.log(r.finishReason);     // 服务端结束原因: "stop" | "length" | "tool_calls"…
+console.log(r.usage.reasoningTokens); // 思考模型的推理 token(Qwen/DeepSeek-R1 系)
 ```
 
 ### 工具调用(Function Calling)
@@ -97,6 +99,7 @@ shield.flush(); // 手动持久化预算(每次调用后已自动存盘)
 - **配额即预算**: 每个 provider 声明 `dailyBudget`, shield 内部记账(成功/失败都计次), 超过 `redirectAtPct` 后自动让位给下一家, 跨进程重启从磁盘恢复
 - **重试很克制**: 限速/5xx/网络错误才退避重试; 401/403/404/402/上下文溢出一律零重试直接切供应商——不浪费免费配额
 - **熔断冷却分级**: 网络抖动 1 分钟就恢复探测, 配额耗尽冷却 1 小时(等重置), 半开探测失败冷却加倍(封顶 1h)
+- **200+错误体识别**: 真实世界存在"HTTP 200 但 body 是错误 JSON"的端点(如魔搭 GLM 过载时), shield 会识别并将其按过载类错误退避重试, 不会当空文本成功返回
 
 ## License
 
