@@ -18,6 +18,7 @@ import type {
 } from "./types.js";
 import {
   ErrorClass,
+  classifyBodyError,
   classifyHttpError,
   classifyNetworkError,
   isRetryable,
@@ -48,6 +49,7 @@ interface ProviderRuntime {
 interface CacheEntry {
   text: string;
   toolCalls: ToolCallResult[];
+  finishReason?: string;
   ts: number;
 }
 
@@ -185,12 +187,14 @@ export class LLMShield {
         return {
           text: result.text,
           toolCalls: result.toolCalls.length > 0 ? result.toolCalls : undefined,
+          finishReason: result.finishReason,
           provider: prov.config.name,
           model: prov.config.model,
           usage: {
             inputTokens: result.usage.input,
             cachedTokens: result.usage.cached,
             outputTokens: result.usage.output,
+            reasoningTokens: result.usage.reasoning > 0 ? result.usage.reasoning : undefined,
           },
           degraded: lastProvider !== "none",
           elapsedMs: Date.now() - start,
@@ -248,6 +252,7 @@ export class LLMShield {
         return {
           text: hit.text,
           toolCalls: hit.toolCalls.length > 0 ? hit.toolCalls : undefined,
+          finishReason: hit.finishReason,
           provider: "cache",
           model: "cached",
           usage: { inputTokens: 0, cachedTokens: 0, outputTokens: 0 },
@@ -273,7 +278,7 @@ export class LLMShield {
   private async callWithRetry(
     prov: ProviderRuntime,
     request: ChatRequest
-  ): Promise<{ text: string; toolCalls: ToolCallResult[]; usage: { input: number; cached: number; output: number } }> {
+  ): Promise<{ text: string; toolCalls: ToolCallResult[]; finishReason?: string; usage: { input: number; cached: number; output: number; reasoning: number } }> {
     let attempt = 0;
     // 无限循环守卫: attempt <= maxRetries
     for (;;) {
@@ -312,6 +317,11 @@ export class LLMShield {
 
   private classify(err: unknown): ClassifiedError {
     const e = err instanceof Error ? err : new Error(String(err));
+    // 优先: 藏在 HTTP 200 body 里的错误(GLM 过载丑例)
+    const bodyError = (e as any).bodyError;
+    if (typeof bodyError === "string" && bodyError.length > 0) {
+      return classifyBodyError(bodyError);
+    }
     const status = (e as any).status as number | undefined;
     if (typeof status === "number" && status > 0) {
       return classifyHttpError(status, e.message);
@@ -343,11 +353,11 @@ export class LLMShield {
       .digest("hex");
   }
 
-  private cacheResponse(request: ChatRequest, result: { text: string; toolCalls: ToolCallResult[] }): void {
+  private cacheResponse(request: ChatRequest, result: { text: string; toolCalls: ToolCallResult[]; finishReason?: string }): void {
     const key = this.requestKey(request);
     // 简单 LRU: 插入前删除旧位
     this.cache.delete(key);
-    this.cache.set(key, { text: result.text, toolCalls: result.toolCalls, ts: Date.now() });
+    this.cache.set(key, { text: result.text, toolCalls: result.toolCalls, finishReason: result.finishReason, ts: Date.now() });
     while (this.cache.size > MAX_CACHE_ENTRIES) {
       const oldest = this.cache.keys().next().value;
       if (oldest === undefined) break;
