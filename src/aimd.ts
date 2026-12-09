@@ -197,7 +197,7 @@ export class ProviderBudget {
   /** 是否健康(可以发新请求) */
   isHealthy(): boolean {
     if (this.entry.dailyBudget <= 0) return true; // 无限制
-    return this.entry.used < Math.floor(this.entry.dailyBudget * this.redirectAtPct);
+    return this.entry.used < this.redirectLine();
   }
 
   /** 余量百分比(0-1) */
@@ -217,10 +217,19 @@ export class ProviderBudget {
     return this.usedPct() >= this.warnAtPct && !this.shouldRedirect();
   }
 
+  /**
+   * 拦截线: max(1, floor(budget × redirectAtPct))
+   * - 保留提前量(budget=5, 90% → 用到 4 拦)
+   * - 小配额保底(budget=1 → floor(0.95)=0 会永远误判耗尽, 保底 1)
+   */
+  private redirectLine(): number {
+    return Math.max(1, Math.floor(this.entry.dailyBudget * this.redirectAtPct));
+  }
+
   /** 是否应强制降级 */
   shouldRedirect(): boolean {
     if (this.entry.dailyBudget <= 0) return false;
-    return this.entry.used >= Math.floor(this.entry.dailyBudget * this.redirectAtPct);
+    return this.entry.used >= this.redirectLine();
   }
 
   /** 重置 */
