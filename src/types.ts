@@ -129,9 +129,17 @@ export interface ChatRequest {
 export interface ChatResponse {
   text: string;
   toolCalls?: ToolCallResult[];
+  /** 服务端 finish_reason("stop" | "length" | "tool_calls" | ...) */
+  finishReason?: string;
   provider: string;
   model: string;
-  usage: { inputTokens: number; cachedTokens: number; outputTokens: number };
+  usage: {
+    inputTokens: number;
+    cachedTokens: number;
+    outputTokens: number;
+    /** 思考模型的推理 token(如 Qwen/DeepSeek-R1 系) */
+    reasoningTokens?: number;
+  };
   /** 是否走了降级链(true = 非首选供应商) */
   degraded: boolean;
   /** 从请求到响应的墙钟毫秒 */
