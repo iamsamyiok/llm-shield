@@ -1,6 +1,6 @@
 // ============================================================
 // llm-shield 真机验证 — mock 429 打头 → 真实魔搭 API 兜底
-// 运行: source vault && MODELSCOPE_API_TOKEN=xxx node tests/real_check.mjs
+// 运行: MODELSCOPE_API_TOKEN=你的token node tests/real_check.mjs
 // ============================================================
 
 import http from "node:http";
