@@ -1,0 +1,57 @@
+{
+  "name": "llm-resilience",
+  "version": "0.1.0",
+  "description": "Zero-dependency LLM API resilience layer: graceful degradation, adaptive rate limiting, multi-provider fallback, quota budget tracking, circuit breakers, AIMD concurrency control",
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/esm/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "files": [
+    "dist/"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "llm",
+    "openai",
+    "resilience",
+    "fallback",
+    "circuit-breaker",
+    "rate-limit",
+    "retry",
+    "graceful-degradation",
+    "multi-provider",
+    "quota",
+    "budget",
+    "aimd",
+    "adaptive",
+    "zero-dependency",
+    "free-tier",
+    "model-rotation",
+    "agent",
+    "chat-completions"
+  ],
+  "author": "iamsamyiok",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iamsamyiok/llm-shield"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json && tsc --project tsconfig.cjs.json && node -e \"require('fs').writeFileSync('dist/cjs/package.json', JSON.stringify({type:'commonjs'}))\"",
+    "test": "node tests/smoke.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.9.3"
+  }
+}
