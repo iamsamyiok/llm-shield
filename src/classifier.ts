@@ -57,6 +57,30 @@ const TERMINAL_PATTERNS = [
   /permission denied/i, /invalid request/i, /malformed/i,
 ];
 
+/** 过载/繁忙关键词(HTTP 200 但 body 是错误, 或无状态码可依时) */
+const BUSY_PATTERNS = [
+  /访问量过大/i, /稍后再试/i, /请求过于频繁/i, /服务繁忙/i,
+  /overloaded/i, /too busy/i, /try again/i, /temporarily unavailable/i,
+];
+
+/**
+ * 分类"藏在 HTTP 200 body 里的错误"(真实世界: 魔搭 GLM 过载返回 200 + 错误 JSON)
+ */
+export function classifyBodyError(bodyMsg: string): ClassifiedError {
+  const raw = `BodyError: ${bodyMsg.slice(0, 300)}`;
+  if (QUOTA_PATTERNS.some((p) => p.test(bodyMsg))) {
+    return { class: ErrorClass.QuotaExhausted, raw, retryable: false };
+  }
+  if (OVERFLOW_PATTERNS.some((p) => p.test(bodyMsg))) {
+    return { class: ErrorClass.ContextOverflow, raw, retryable: false };
+  }
+  if (BUSY_PATTERNS.some((p) => p.test(bodyMsg))) {
+    return { class: ErrorClass.ServerError, raw, retryable: true };
+  }
+  // 未知 body 错误: 按可重试的 server_error 处理(退避重试后再切)
+  return { class: ErrorClass.ServerError, raw, retryable: true };
+}
+
 /**
  * 从 HTTP 错误分类
  */
