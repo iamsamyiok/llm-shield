@@ -157,8 +157,8 @@ console.log("T4: 日配额预算 → 超限自动跳过");
   await shield.chat({ messages: msgs });
   await shield.chat({ messages: msgs });
   const r3 = await shield.chat({ messages: msgs });
-  ok("BUD 只被消费 2 次(第 3 次被预算闸拦下)", aCalls === 2);
-  ok("第 3 次走 C", r3.provider === "C");
+  ok("BUD 被消费 2 次(90% 线=max(1,floor(2.7))=2, 保留提前量)", aCalls === 2);
+  ok("第 3 次被预算闸拦下走 C", r3.provider === "C");
   const st = shield.getStatus().find((s) => s.name === "BUD");
   ok("状态快照: used/budget 正确", st && Math.abs(st.used - 2 / 3) < 0.01);
 }
