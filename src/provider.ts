@@ -15,7 +15,7 @@ export async function chatCompletions(
   tools?: ChatRequest["tools"],
   temperature?: number,
   maxTokens?: number
-): Promise<{ text: string; toolCalls: ToolCallResult[]; usage: { input: number; cached: number; output: number } }> {
+): Promise<{ text: string; toolCalls: ToolCallResult[]; finishReason?: string; usage: { input: number; cached: number; output: number; reasoning: number } }> {
   const url = normalizeBase(config.apiBase) + "/chat/completions";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -64,13 +64,29 @@ export async function chatCompletions(
     }
 
     const data = (await resp.json()) as {
-      choices?: Array<{ message?: { content?: string; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>;
+      choices?: Array<{
+        message?: { content?: string; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> };
+        finish_reason?: string;
+      }>;
       usage?: {
         prompt_tokens?: number;
         prompt_tokens_details?: { cached_tokens?: number };
         completion_tokens?: number;
+        completion_tokens_details?: { reasoning_tokens?: number };
       };
+      error?: unknown;
     };
+
+    // 真实世界丑例: 部分端点(如魔搭 GLM 过载时)返回 HTTP 200 + 错误 JSON body
+    if (data.error) {
+      const msg = typeof data.error === "string"
+        ? data.error
+        : ((data.error as any)?.message ?? JSON.stringify(data.error));
+      throw Object.assign(
+        new Error(`Provider error in HTTP 200 body: ${String(msg).slice(0, 300)}`),
+        { bodyError: String(msg), provider: config.name }
+      );
+    }
 
     const choice = data.choices?.[0];
     const text = choice?.message?.content ?? "";
@@ -83,10 +99,12 @@ export async function chatCompletions(
     return {
       text,
       toolCalls,
+      finishReason: choice?.finish_reason as string | undefined,
       usage: {
         input: data.usage?.prompt_tokens ?? 0,
         cached: data.usage?.prompt_tokens_details?.cached_tokens ?? 0,
         output: data.usage?.completion_tokens ?? 0,
+        reasoning: data.usage?.completion_tokens_details?.reasoning_tokens ?? 0,
       },
     };
   } finally {
