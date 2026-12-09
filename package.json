@@ -1,6 +1,6 @@
 {
   "name": "llm-resilience",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency LLM API resilience layer: graceful degradation, adaptive rate limiting, multi-provider fallback, quota budget tracking, circuit breakers, AIMD concurrency control",
   "type": "module",
   "main": "./dist/cjs/index.js",
