@@ -19,6 +19,7 @@ export {
   ErrorClass,
   classifyHttpError,
   classifyNetworkError,
+  classifyBodyError,
   shouldSwitchProvider,
 } from "./classifier.js";
 export type { ClassifiedError } from "./classifier.js";
